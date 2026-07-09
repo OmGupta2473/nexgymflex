@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, MiddlewareConsumer, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 
 import configuration from './config/configuration';
@@ -35,6 +35,8 @@ import { DashboardModule } from './dashboard/dashboard.module';
 import { AuditModule } from './audit/audit.module';
 import { AuditInterceptor } from './audit/audit.interceptor';
 import { APP_INTERCEPTOR } from '@nestjs/core';
+import { LoggerModule } from './logger/logger.module';
+import { LoggerMiddleware } from './logger/logger.middleware';
 
 
 
@@ -63,6 +65,7 @@ import { APP_INTERCEPTOR } from '@nestjs/core';
   AttendanceModule,
   DashboardModule,
   AuditModule,
+  LoggerModule,
   ],
   controllers: [AppController],
   providers: [AppService, {
@@ -79,4 +82,8 @@ import { APP_INTERCEPTOR } from '@nestjs/core';
       useClass: AuditInterceptor,
     },],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer.apply(LoggerMiddleware).forRoutes('*');
+  }
+}

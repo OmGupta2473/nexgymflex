@@ -9,36 +9,38 @@ export class PaymentsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(gymId: string, userId: string, data: CreatePaymentDto) {
-    const member = await this.prisma.member.findFirst({
-      where: { id: data.memberId, gymId, deletedAt: null },
-    });
-
-    if (!member) throw new BadRequestException('Member not found');
-
-    if (data.membershipId) {
-      const membership = await this.prisma.membership.findFirst({
-        where: { id: data.membershipId, gymId },
+    return this.prisma.$transaction(async (tx) => {
+      const member = await tx.member.findFirst({
+        where: { id: data.memberId, gymId, deletedAt: null },
       });
-      if (!membership) throw new BadRequestException('Membership not found');
-    }
 
-    // Fix: Added random suffix to prevent database unique constraint collisions
-    const suffix = randomBytes(3).toString('hex').toUpperCase();
-    const receiptNumber = `PAY-${Date.now()}-${suffix}`;
+      if (!member) throw new BadRequestException('Member not found');
 
-    return this.prisma.payment.create({
-      data: {
-        gymId,
-        memberId: data.memberId,
-        membershipId: data.membershipId,
-        recordedById: userId,
-        amount: Number(data.amount),
-        type: data.type,
-        method: data.method,
-        status: PaymentStatus.COMPLETED,
-        receiptNumber,
-        notes: data.notes,
-      },
+      if (data.membershipId) {
+        const membership = await tx.membership.findFirst({
+          where: { id: data.membershipId, gymId },
+        });
+        if (!membership) throw new BadRequestException('Membership not found');
+      }
+
+      // Fix: Added random suffix to prevent database unique constraint collisions
+      const suffix = randomBytes(3).toString('hex').toUpperCase();
+      const receiptNumber = `PAY-${Date.now()}-${suffix}`;
+
+      return tx.payment.create({
+        data: {
+          gymId,
+          memberId: data.memberId,
+          membershipId: data.membershipId,
+          recordedById: userId,
+          amount: Number(data.amount),
+          type: data.type,
+          method: data.method,
+          status: PaymentStatus.COMPLETED,
+          receiptNumber,
+          notes: data.notes,
+        },
+      });
     });
   }
 

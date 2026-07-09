@@ -87,15 +87,17 @@ async remove(
   gymId: string,
   memberId: string,
 ) {
-  return this.prisma.member.updateMany({
-    where: {
-      id: memberId,
-      gymId,
-      deletedAt: null,
-    },
-    data: {
-      deletedAt: new Date(),
-    },
+  return this.prisma.$transaction(async (tx) => {
+    return tx.member.updateMany({
+      where: {
+        id: memberId,
+        gymId,
+        deletedAt: null,
+      },
+      data: {
+        deletedAt: new Date(),
+      },
+    });
   });
 }
 }

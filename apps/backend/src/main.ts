@@ -2,6 +2,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 
 import { AppModule } from './app.module';
+import { GlobalExceptionFilter } from './filters/global-exception.filter';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -13,6 +14,12 @@ async function bootstrap() {
       forbidNonWhitelisted: true,
     }),
   );
+  
+  app.useGlobalFilters(new GlobalExceptionFilter());
+  
+  // Enable trust proxy so IP addresses are correctly extracted behind reverse proxies
+  app.getHttpAdapter().getInstance().set('trust proxy', 1);
+
   console.log(
     'RAW ENV REFRESH SECRET:',
     process.env.JWT_REFRESH_SECRET,
